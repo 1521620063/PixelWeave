@@ -1,0 +1,8 @@
+node_modules/
+dist/
+output/
+.probe/
+*.log
+# 含真实密钥，不要提交
+pixelweave.config.json
+.env

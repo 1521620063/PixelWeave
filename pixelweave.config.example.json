@@ -1,0 +1,73 @@
+{
+  "defaultProvider": "openai-images",
+  "outputDir": "./output",
+  "providers": [
+    {
+      "name": "openai-images",
+      "protocol": "openai-images",
+      "baseUrl": "https://api.openai.com/v1",
+      "apiKey": "${OPENAI_API_KEY}",
+      "defaultModel": "gpt-image-1",
+      "models": ["gpt-image-1", "gpt-image-1-mini", "dall-e-3"]
+    },
+    {
+      "name": "xai",
+      "protocol": "openai-images",
+      "baseUrl": "https://api.x.ai/v1",
+      "apiKey": "${XAI_API_KEY}",
+      "defaultModel": "grok-2-image",
+      "models": ["grok-2-image"]
+    },
+    {
+      "name": "gemini-native",
+      "protocol": "gemini-native",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "apiKey": "${GEMINI_API_KEY}",
+      "defaultModel": "gemini-2.5-flash-image",
+      "models": ["gemini-2.5-flash-image", "imagen-4.0-generate-001"]
+    },
+    {
+      "name": "ark",
+      "protocol": "ark",
+      "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+      "apiKey": "${ARK_API_KEY}",
+      "defaultModel": "doubao-seedream-4-0-250828",
+      "models": ["doubao-seedream-4-0-250828", "doubao-seedream-3-0-t2i-250415"]
+    },
+    {
+      "name": "dashscope",
+      "protocol": "dashscope",
+      "baseUrl": "https://dashscope.aliyuncs.com/api/v1",
+      "apiKey": "${DASHSCOPE_API_KEY}",
+      "defaultModel": "wanx2.1-t2i-turbo",
+      "models": ["wanx2.1-t2i-turbo", "wanx2.1-t2i-plus", "wanx-v1"],
+      "pollIntervalMs": 2000,
+      "pollTimeoutMs": 180000
+    },
+    {
+      "name": "minimax",
+      "protocol": "minimax",
+      "baseUrl": "https://api.minimaxi.com/v1",
+      "apiKey": "${MINIMAX_API_KEY}",
+      "defaultModel": "image-01",
+      "models": ["image-01"],
+      "headers": { "X-Group-Id": "${MINIMAX_GROUP_ID}" }
+    },
+    {
+      "name": "aggregator",
+      "protocol": "openai-images",
+      "baseUrl": "https://your-relay.example.com/v1",
+      "apiKey": "${RELAY_API_KEY}",
+      "defaultModel": "gpt-image-2.5",
+      "models": ["gpt-image-2.5"]
+    },
+    {
+      "name": "aggregator-chat",
+      "protocol": "openai-chat",
+      "baseUrl": "https://your-relay.example.com/v1",
+      "apiKey": "${RELAY_API_KEY}",
+      "defaultModel": "gemini-3-pro-image-preview",
+      "models": ["gemini-3-pro-image-preview"]
+    }
+  ]
+}

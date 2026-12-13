@@ -1,0 +1,36 @@
+{
+  "name": "pixelweave",
+  "version": "0.1.0",
+  "description": "PixelWeave — a multi-protocol image generation MCP server (OpenAI Images / OpenAI Chat multimodal / Gemini native / Ark Seedream / DashScope Wanx / MiniMax / xAI Grok).",
+  "type": "module",
+  "bin": {
+    "pixelweave": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "pixelweave.config.example.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:smoke": "tsx test/smoke.ts",
+    "test:e2e": "tsc -p tsconfig.json && tsx test/e2e.ts",
+    "test:live": "tsx test/live.ts"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.2"
+  }
+}
