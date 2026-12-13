@@ -19,7 +19,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:smoke": "tsx test/smoke.ts",
     "test:e2e": "tsc -p tsconfig.json && tsx test/e2e.ts",
-    "test:live": "tsx test/live.ts"
+    "test:live": "tsx test/live.ts",
+    "selfcheck": "tsx test/selfcheck.ts"
   },
   "engines": {
     "node": ">=18.17"
