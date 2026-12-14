@@ -66,8 +66,12 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
   const body: Record<string, unknown> = {
     model: params.model ?? cfg.defaultModel,
     prompt: params.prompt,
-    n: params.n ?? 1,
   };
+  // This gateway accepts minimal single-image GPT requests.
+  const minimal = cfg.name === 'codex-images' && String(body.model).startsWith('gpt-image-');
+  if (!minimal || (params.n ?? 1) !== 1) {
+    body.n = params.n ?? 1;
+  }
   if (size) body["size"] = size.replace("*", "x");
   if (params.aspectRatio && !params.size) body["aspect_ratio"] = params.aspectRatio;
   if (params.seed !== undefined) body["seed"] = params.seed;
