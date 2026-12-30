@@ -53,7 +53,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams, work
   };
   if (params.extra) Object.assign(body, params.extra);
 
-  const payload = await requestJson<GeminiResponse>({ url, headers, body, timeoutMs: 300_000 });
+  const payload = await requestJson<GeminiResponse>({ url, headers, body, timeoutMs: 600_000 });
 
   const cand = payload.candidates?.[0];
   const images: ImageResult[] = [];

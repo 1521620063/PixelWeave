@@ -54,7 +54,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
     url: createUrl,
     headers,
     body: { model: params.model ?? cfg.defaultModel, input, parameters },
-    timeoutMs: 60_000,
+    timeoutMs: 600_000,
   });
   const taskId = created.output?.task_id;
   if (!taskId) throw new Error(`万相未返回 task_id：${JSON.stringify(created).slice(0, 400)}`);
@@ -66,7 +66,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
         url: taskUrl,
         method: "GET",
         headers: { authorization: `Bearer ${cfg.apiKey}`, ...cfg.headers },
-        timeoutMs: 30_000,
+        timeoutMs: 600_000,
       });
       const status = r.output?.task_status;
       if (status === "SUCCEEDED") return { done: true, value: r };
@@ -76,7 +76,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
       return { done: false };
     },
     cfg.pollIntervalMs ?? 2000,
-    cfg.pollTimeoutMs ?? 180_000,
+    cfg.pollTimeoutMs ?? 600_000,
   );
 
   const images: ImageResult[] = (result.output?.results ?? [])
@@ -92,7 +92,7 @@ export async function getTask(cfg: ProviderConfig, taskId: string): Promise<Prov
     url: joinUrl(cfg.baseUrl, `/tasks/${taskId}`),
     method: "GET",
     headers: { authorization: `Bearer ${cfg.apiKey}`, ...cfg.headers },
-    timeoutMs: 30_000,
+    timeoutMs: 600_000,
   });
   const images: ImageResult[] = (r.output?.results ?? [])
     .filter((x) => x.url)

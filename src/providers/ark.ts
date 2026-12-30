@@ -35,7 +35,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
   if (params.images?.length) body["image"] = params.images.length === 1 ? params.images[0] : params.images;
   if (params.extra) Object.assign(body, params.extra);
 
-  const payload = await requestJson<ArkResponse>({ url, headers, body, timeoutMs: 300_000 });
+  const payload = await requestJson<ArkResponse>({ url, headers, body, timeoutMs: 600_000 });
   const images: ImageResult[] = [];
   for (const item of payload.data ?? []) {
     if (item.b64_json) images.push({ kind: "buffer", buffer: Buffer.from(item.b64_json, "base64") });

@@ -39,7 +39,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
   if (params.watermark !== undefined) body["aigc_watermark"] = params.watermark;
   if (params.extra) Object.assign(body, params.extra);
 
-  const payload = await requestJson<MiniMaxResp>({ url, headers, body, timeoutMs: 180_000 });
+  const payload = await requestJson<MiniMaxResp>({ url, headers, body, timeoutMs: 600_000 });
   const code = payload.base_resp?.status_code;
   if (code !== undefined && code !== 0) {
     throw new Error(`MiniMax 返回错误 ${code}: ${payload.base_resp?.status_msg ?? "unknown"}`);

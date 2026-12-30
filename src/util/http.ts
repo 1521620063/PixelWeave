@@ -27,7 +27,7 @@ export interface JsonRequestOptions {
 /** 发 JSON 请求并解析 JSON，错误时抛带厂商原文的异常。 */
 export async function requestJson<T = unknown>(opts: JsonRequestOptions): Promise<T> {
   const controller = new AbortController();
-  const timeoutMs = opts.timeoutMs ?? 180_000;
+  const timeoutMs = opts.timeoutMs ?? 600_000;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(opts.url, {
@@ -66,7 +66,7 @@ export async function requestMultipart<T = unknown>(opts: {
   timeoutMs?: number;
 }): Promise<T> {
   const controller = new AbortController();
-  const timeoutMs = opts.timeoutMs ?? 180_000;
+  const timeoutMs = opts.timeoutMs ?? 600_000;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(opts.url, {
@@ -93,7 +93,7 @@ export async function requestMultipart<T = unknown>(opts: {
 export async function poll<T>(
   fn: () => Promise<{ done: boolean; value?: T; error?: string }>,
   intervalMs = 2000,
-  timeoutMs = 180_000,
+  timeoutMs = 600_000,
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {

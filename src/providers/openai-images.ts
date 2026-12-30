@@ -101,6 +101,6 @@ export async function edit(cfg: ProviderConfig, params: GenerateParams, workdir:
     form.append(params.images.length > 1 ? "image[]" : "image", blob, `input-${idx}.${ext}`);
   }
 
-  const payload = await requestMultipart<ImagesResponse>({ url, headers, form, timeoutMs: 300_000 });
+  const payload = await requestMultipart<ImagesResponse>({ url, headers, form, timeoutMs: 600_000 });
   return { images: toResults(payload), raw: payload };
 }

@@ -113,7 +113,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams, work
   if (params.n && params.n > 1) body["n"] = params.n;
   if (params.extra) Object.assign(body, params.extra);
 
-  const payload = await requestJson<ChatResponse>({ url, headers, body, timeoutMs: 300_000 });
+  const payload = await requestJson<ChatResponse>({ url, headers, body, timeoutMs: 600_000 });
   const { images, text } = parseImages(payload);
 
   if (images.length === 0) {
