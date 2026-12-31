@@ -72,8 +72,14 @@ interface RunOutcome {
   files: string[];
   images: ImageResult[];
   text?: string;
-  dropped?: string[];
+  fallback?: string[];
   taskId?: string;
+}
+
+function canSwitch(message: string): boolean {
+  if (/余额|额度不足|扣费|审核|违规|安全|敏感|超时|insufficient|billing|balance|credit|quota|policy|moderation|safety|content.filter|timeout|timed out|abort/i.test(message)) return false;
+  return /^HTTP (429|503):/.test(message) ||
+    /无可用渠道|模型.{0,60}(不可用|不存在|已下线)|no available channel|model.{0,80}(not.found|unavailable|not available|does not exist)|unsupported model|rate.limit/i.test(message);
 }
 
 async function run(
@@ -81,19 +87,46 @@ async function run(
   params: GenerateParams,
   opts: { provider?: string; filename?: string; editMode?: boolean },
 ): Promise<RunOutcome> {
+  if (params.extra && "model" in params.extra) throw new Error("请使用顶层 model 指定模型");
+  const order = cfg.modelPriority ?? [];
+  if (params.model || opts.provider || process.env.PIXELWEAVE_PROVIDER || !order.length) {
+    return runOnce(cfg, params, opts);
+  }
+  const fallback: string[] = [];
+  for (const model of order) {
+    try {
+      const outcome = await runOnce(cfg, { ...params, model }, opts);
+      return { ...outcome, fallback };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      fallback.push(model + " → " + message.slice(0, 300));
+      if (!canSwitch(message)) {
+        if (/超时|timeout|timed out|abort|^HTTP (408|504):/i.test(message)) {
+          fallback.push("任务状态未知，已停止自动重试，请核实上游任务及扣费记录。");
+        }
+        break;
+      }
+    }
+  }
+  throw new Error(fallback.join("\n"));
+}
+
+async function runOnce(
+  cfg: AppConfig,
+  params: GenerateParams,
+  opts: { provider?: string; filename?: string; editMode?: boolean },
+): Promise<RunOutcome> {
   const provider = pickProvider(cfg, { provider: opts.provider, model: params.model }, inferProtocolFromModel);
   const adapter = adapterFor(provider.protocol);
-  if (opts.editMode && !adapter.edit) {
-    throw new Error(`provider ${provider.name}(${provider.protocol}) 不支持单独编辑接口，请改用 generate_image 并传 reference_images`);
-  }
-
   const model = params.model ?? provider.defaultModel ?? DEFAULT_MODEL_PER_PROTOCOL[provider.protocol];
   const workdir = process.env["PIXELWEAVE_WORKDIR"] ?? process.cwd();
   const fullParams: GenerateParams = { ...params, model };
 
-  const result = opts.editMode
+  const result = opts.editMode && adapter.edit
     ? await adapter.edit!(provider, fullParams, workdir)
     : await adapter.generate(provider, fullParams, workdir);
+
+  if (!result.images.length && !result.taskId) throw new Error("未返回图片：" + (result.text ?? "").slice(0, 300));
 
   // 部分中转站返回相对路径（如 /img/1.png），按 provider 的 baseUrl 补全为绝对地址
   const images: ImageResult[] = result.images.map((img) => {
@@ -128,6 +161,7 @@ function summarize(o: RunOutcome): string {
   const lines = [
     `provider: ${o.provider} (${o.protocol})`,
     `model: ${o.model}`,
+    ...(o.fallback ?? []).map(reason => "降级原因: " + reason),
     o.taskId ? `task_id: ${o.taskId}` : "",
     `files:\n${o.files.map((f) => `  - ${f}`).join("\n")}`,
     o.text ? `text: ${o.text.slice(0, 500)}` : "",
@@ -140,7 +174,7 @@ const server = new McpServer({ name: "pixelweave", version: VERSION });
 const generateSchema = {
   prompt: z.string().describe("正向提示词，描述想要生成的画面"),
   provider: z.string().optional().describe("指定 provider 名称，省略则按模型或默认 provider 自动选择"),
-  model: z.string().optional().describe("模型名，如 gpt-image-2.5 / gemini-3-pro-image-preview / doubao-seedream-4-0 / wanx2.1-t2i-turbo / image-01 / grok-2-image"),
+  model: z.string().optional().describe("省略 model 和 provider 时按配置顺序自动降级。模型名，如 gpt-image-2.5 / gemini-3-pro-image-preview / doubao-seedream-4-0 / wanx2.1-t2i-turbo / image-01 / grok-2-image"),
   size: z.string().optional().describe("像素尺寸，如 1024x1024；与 aspect_ratio 二选一"),
   aspect_ratio: z.string().optional().describe("宽高比，如 1:1、16:9、3:4、9:16"),
   n: z.number().int().min(1).max(4).optional().describe("生成张数，默认 1"),
@@ -218,8 +252,6 @@ server.registerTool(
   async (args) => {
     try {
       const cfg = await getConfig();
-      const provider = pickProvider(cfg, { provider: args.provider, model: args.model }, inferProtocolFromModel);
-      const canEdit = Boolean(adapterFor(provider.protocol).edit);
       const outcome = await run(
         cfg,
         {
@@ -230,11 +262,11 @@ server.registerTool(
           images: args.images,
           extra: args.extra as Record<string, unknown> | undefined,
         },
-        { provider: args.provider, filename: args.filename, editMode: canEdit },
+        { provider: args.provider, filename: args.filename, editMode: true },
       );
 
       const content: CallToolResult["content"] = [
-        { type: "text", text: `${summarize(outcome)}${canEdit ? "" : "\n(该协议无独立编辑接口，已按参考图生图处理)"}` },
+        { type: "text", text: `${summarize(outcome)}${adapterFor(pickProvider(cfg, { provider: outcome.provider }, inferProtocolFromModel).protocol).edit ? "" : "\n(该协议无独立编辑接口，已按参考图生图处理)"}` },
       ];
       for (const [i] of outcome.files.entries()) {
         const img = outcome.images[i];
@@ -271,7 +303,7 @@ server.registerTool(
         content: [
           {
             type: "text",
-            text: `配置文件: ${cfg.configPath ?? "(未使用文件，来自环境变量)"}\n输出目录: ${cfg.outputDir}\n默认 provider: ${cfg.defaultProvider}\n支持协议: ${SUPPORTED_PROTOCOLS.join(", ")}\n${lines.join("\n")}`,
+            text: `配置文件: ${cfg.configPath ?? "(未使用文件，来自环境变量)"}\n输出目录: ${cfg.outputDir}\n默认 provider: ${cfg.defaultProvider}\n模型优先级: ${cfg.modelPriority?.join(" → ") || "未设置"}\n支持协议: ${SUPPORTED_PROTOCOLS.join(", ")}\n${lines.join("\n")}`,
           },
         ],
       };

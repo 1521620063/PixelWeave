@@ -111,6 +111,9 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams, work
     modalities: ["image", "text"],
   };
   if (params.n && params.n > 1) body["n"] = params.n;
+  if (params.size) body.size = params.size;
+  else if (params.aspectRatio) body.aspect_ratio = params.aspectRatio;
+  if (params.seed !== undefined) body.seed = params.seed;
   if (params.extra) Object.assign(body, params.extra);
 
   const payload = await requestJson<ChatResponse>({ url, headers, body, timeoutMs: 600_000 });

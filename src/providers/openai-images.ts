@@ -47,7 +47,7 @@ async function postWithParamFallback<T>(
           msg,
         );
       const culprit = m?.[2];
-      if (culprit && culprit in current && !dropped.includes(culprit)) {
+      if (/^HTTP (400|422):/.test(msg) && culprit && !["model", "prompt", "image", "size", "aspect_ratio", "n"].includes(culprit) && culprit in current && !dropped.includes(culprit)) {
         delete current[culprit];
         dropped.push(culprit);
         continue;
@@ -75,7 +75,7 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
   if (size) body["size"] = size.replace("*", "x");
   if (params.aspectRatio && !params.size) body["aspect_ratio"] = params.aspectRatio;
   if (params.seed !== undefined) body["seed"] = params.seed;
-  if (params.images?.length) body["image"] = params.images[0];
+  if (params.images?.length) body["image"] = params.images.length === 1 ? params.images[0] : params.images;
   if (params.extra) Object.assign(body, params.extra);
 
   const { payload } = await postWithParamFallback<ImagesResponse>(url, headers, body, 300_000);

@@ -5,6 +5,7 @@ import type { Protocol, ProviderConfig } from "./providers/types.js";
 import { SUPPORTED_PROTOCOLS } from "./providers/registry.js";
 
 export interface AppConfig {
+  modelPriority?: string[];
   defaultProvider?: string;
   outputDir: string;
   providers: ProviderConfig[];
@@ -24,6 +25,7 @@ interface RawProvider {
 }
 
 interface RawConfig {
+  modelPriority?: string[];
   defaultProvider?: string;
   outputDir?: string;
   providers?: RawProvider[];
@@ -111,12 +113,18 @@ export async function loadConfig(): Promise<AppConfig> {
     );
   }
 
+  const order = raw.modelPriority ?? [];
+  if (!Array.isArray(order) || new Set(order).size !== order.length ||
+      order.some(m => typeof m !== "string" || !m || providers.filter(p => p.models?.includes(m)).length !== 1)) {
+    throw new Error("modelPriority 要求模型名唯一且各自仅登记在一个渠道");
+  }
   const outputDir = resolve(
     expandEnv(process.env["PIXELWEAVE_OUTPUT_DIR"] ?? raw.outputDir ?? "./output"),
   );
 
   return {
     defaultProvider: process.env["PIXELWEAVE_PROVIDER"] ?? raw.defaultProvider ?? providers[0]?.name,
+    modelPriority: order,
     outputDir,
     providers,
     configPath,
@@ -137,13 +145,14 @@ export function pickProvider(
     return found;
   }
   if (opts.model) {
+    const registered = cfg.providers.find(p => p.models?.includes(opts.model!));
+    if (registered) return registered;
     const protocol = infer(opts.model);
     if (protocol) {
       const match = cfg.providers.find((p) => p.protocol === protocol);
       if (match) return match;
     }
-    const byModel = cfg.providers.find((p) => p.models?.includes(opts.model!));
-    if (byModel) return byModel;
+
   }
   const def = cfg.providers.find((p) => p.name === cfg.defaultProvider) ?? cfg.providers[0];
   if (!def) throw new Error("没有可用的 provider");
