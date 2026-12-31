@@ -50,8 +50,8 @@ npm run build
       "protocol": "openai-chat",
       "baseUrl": "https://fuck.codexapis.com/v1",
       "apiKey": "sk-xxx",
-      "defaultModel": "gemini-3-pro-image-preview",
-      "models": ["gemini-3-pro-image-preview", "gemini-nano-banana-3"]
+      "defaultModel": "gemini-nano-banana-3",
+      "models": ["gemini-nano-banana-3", "gemini-nano-banana-2.1"]
     }
   ]
 }

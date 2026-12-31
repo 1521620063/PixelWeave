@@ -134,7 +134,7 @@ async function main(): Promise<void> {
       try {
         const r = await client.callTool({
           name: "edit_image",
-          arguments: { prompt: c.prompt, images: c.images, model: "gemini-2.5-flash-image" },
+          arguments: { prompt: c.prompt, images: c.images, model: "gemini-nano-banana-3" },
         });
         const txt = firstText(r.content);
         const ok = !r.isError && hasImage(r.content);

@@ -42,7 +42,7 @@ async function main(): Promise<void> {
     outputDir: outDir,
     providers: [
       { name: "openai-images", protocol: "openai-images", baseUrl: `${m}/oa/v1`, apiKey: "k1", defaultModel: "gpt-image-2.5" },
-      { name: "openai-chat", protocol: "openai-chat", baseUrl: `${m}/chat/v1`, apiKey: "k2", defaultModel: "gemini-2.5-flash-image" },
+      { name: "openai-chat", protocol: "openai-chat", baseUrl: `${m}/chat/v1`, apiKey: "k2", defaultModel: "gemini-nano-banana-3" },
       { name: "gemini-native", protocol: "gemini-native", baseUrl: `${m}/genai/v1beta`, apiKey: "k3", defaultModel: "gemini-2.5-flash-image" },
       { name: "ark", protocol: "ark", baseUrl: `${m}/ark/api/v3`, apiKey: "k4", defaultModel: "doubao-seedream-4-0" },
       { name: "dashscope", protocol: "dashscope", baseUrl: `${m}/ds/api/v1`, apiKey: "k5", defaultModel: "wanx2.1-t2i-turbo", pollIntervalMs: 50 },
