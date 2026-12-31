@@ -174,7 +174,7 @@ const server = new McpServer({ name: "pixelweave", version: VERSION });
 const generateSchema = {
   prompt: z.string().describe("正向提示词，描述想要生成的画面"),
   provider: z.string().optional().describe("指定 provider 名称，省略则按模型或默认 provider 自动选择"),
-  model: z.string().optional().describe("省略 model 和 provider 时按配置顺序自动降级。模型名，如 gpt-image-2.5 / gemini-3-pro-image-preview / doubao-seedream-4-0 / wanx2.1-t2i-turbo / image-01 / grok-2-image"),
+  model: z.string().optional().describe("省略 model 和 provider 时按配置顺序自动降级。模型名，如 gpt-image-2.5 / gemini-nano-banana-3 / doubao-seedream-4-0 / wanx2.1-t2i-turbo / image-01 / grok-2-image"),
   size: z.string().optional().describe("像素尺寸，如 1024x1024；与 aspect_ratio 二选一"),
   aspect_ratio: z.string().optional().describe("宽高比，如 1:1、16:9、3:4、9:16"),
   n: z.number().int().min(1).max(4).optional().describe("生成张数，默认 1"),
