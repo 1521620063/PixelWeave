@@ -7,11 +7,17 @@ import assert from "node:assert/strict";
 const dir=mkdtempSync(tmpdir()+"/pw-test-");
 const cfg=JSON.parse(readFileSync("pixelweave.config.json","utf8"));
 const order=cfg.modelPriority;
+let expectedQuality;
 let calls=[],status=503,win=0,reason="no available channel";
 const png="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 const server=createServer(async(req,res)=>{
  let s="";for await(const part of req)s+=part;
+ if(req.url.endsWith("/edits")){
+   assert.ok(s.includes('name="quality"\r\n\r\n'+expectedQuality+'\r\n'));
+   res.end(JSON.stringify({data:[{b64_json:png}]}));return;
+ }
  const body=JSON.parse(s);
+ assert.equal(body.quality,expectedQuality ?? (body.model.startsWith("gpt-image-")?"high":undefined));
  calls.push(body.model);
  assert.equal(body.aspect_ratio,"16:9");
  if(calls.length!==win){res.writeHead(status);res.end(reason);return}
@@ -35,5 +41,19 @@ try{
  status=code;reason=msg;assert.ok((await run()).isError);assert.equal(calls.length,n);
  }
  status=503;reason="unavailable";await run({model:order[2]});assert.deepEqual(calls,[order[2]]);
+ win=1;
+ for(const quality of ["auto","low","medium","high"]){
+   expectedQuality=quality;
+   for(const model of order.slice(0,2)){
+     assert.ok(!(await run({model,quality,extra:{quality:"legacy"}})).isError);
+   }
+ }
+ expectedQuality="low";
+ assert.ok(!(await run({extra:{quality:"low"}})).isError);
+ for(const quality of [undefined,"medium"]){
+   expectedQuality=quality ?? "high";
+   const result=await client.callTool({name:"edit_image",arguments:{prompt:"test",quality,images:["data:image/png;base64,"+png]}});
+   assert.ok(!result.isError,result.content[0].text);
+ }
  console.log("PASS",order);
 }finally{await client.close();server.close();rmSync(dir,{recursive:true,force:true})}

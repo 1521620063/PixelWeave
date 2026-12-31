@@ -47,7 +47,7 @@ async function postWithParamFallback<T>(
           msg,
         );
       const culprit = m?.[2];
-      if (/^HTTP (400|422):/.test(msg) && culprit && !["model", "prompt", "image", "size", "aspect_ratio", "n"].includes(culprit) && culprit in current && !dropped.includes(culprit)) {
+      if (/^HTTP (400|422):/.test(msg) && culprit && !["model", "prompt", "quality", "image", "size", "aspect_ratio", "n"].includes(culprit) && culprit in current && !dropped.includes(culprit)) {
         delete current[culprit];
         dropped.push(culprit);
         continue;
@@ -56,6 +56,12 @@ async function postWithParamFallback<T>(
     }
   }
   throw new Error("参数降级重试次数用尽");
+}
+
+function imageQuality(cfg: ProviderConfig, params: GenerateParams): string | undefined {
+  const value = params.extra?.quality;
+  if (typeof value === "string") return value;
+  return (params.model ?? cfg.defaultModel)?.startsWith("gpt-image-") ? "high" : undefined;
 }
 
 export async function generate(cfg: ProviderConfig, params: GenerateParams): Promise<ProviderResult> {
@@ -77,6 +83,8 @@ export async function generate(cfg: ProviderConfig, params: GenerateParams): Pro
   if (params.seed !== undefined) body["seed"] = params.seed;
   if (params.images?.length) body["image"] = params.images.length === 1 ? params.images[0] : params.images;
   if (params.extra) Object.assign(body, params.extra);
+  const quality = imageQuality(cfg, params);
+  if (quality) body.quality = quality;
 
   const { payload } = await postWithParamFallback<ImagesResponse>(url, headers, body, 300_000);
   return { images: toResults(payload), raw: payload };
@@ -90,6 +98,8 @@ export async function edit(cfg: ProviderConfig, params: GenerateParams, workdir:
   const form = new FormData();
   form.append("model", params.model ?? cfg.defaultModel ?? "gpt-image-1");
   form.append("prompt", params.prompt);
+  const quality = imageQuality(cfg, params);
+  if (quality) form.append("quality", quality);
   form.append("n", String(params.n ?? 1));
   const size = parseSize(params.size);
   if (size) form.append("size", `${size.width}x${size.height}`);

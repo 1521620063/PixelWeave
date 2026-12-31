@@ -171,7 +171,11 @@ function summarize(o: RunOutcome): string {
 
 const server = new McpServer({ name: "pixelweave", version: VERSION });
 
+const quality = z.enum(["auto", "low", "medium", "high"]).optional()
+  .describe("GPT Image defaults to high. Chat forwards explicit values only. Overrides extra.quality.");
+
 const generateSchema = {
+  quality,
   prompt: z.string().describe("正向提示词，描述想要生成的画面"),
   provider: z.string().optional().describe("指定 provider 名称，省略则按模型或默认 provider 自动选择"),
   model: z.string().optional().describe("省略 model 和 provider 时按配置顺序自动降级。模型名，如 gpt-image-2.5 / gemini-nano-banana-3 / doubao-seedream-4-0 / wanx2.1-t2i-turbo / image-01 / grok-2-image"),
@@ -211,7 +215,7 @@ server.registerTool(
           seed: args.seed,
           promptExtend: args.prompt_extend,
           watermark: args.watermark,
-          extra: args.extra as Record<string, unknown> | undefined,
+          extra: args.quality ? { ...args.extra, quality: args.quality } : args.extra,
         },
         { provider: args.provider, filename: args.filename },
       );
@@ -239,6 +243,7 @@ server.registerTool(
     description:
       "基于一张或多张参考图做编辑/变换，走 OpenAI images/edits 等编辑接口；不支持编辑接口的协议会自动退回参考图生图。",
     inputSchema: {
+      quality,
       prompt: z.string().describe("编辑指令，描述要把原图改成什么"),
       images: z.array(z.string()).min(1).describe("输入图片：本地路径、http(s) URL 或 data URI"),
       provider: z.string().optional().describe("指定 provider 名称"),
@@ -260,7 +265,7 @@ server.registerTool(
           size: args.size,
           n: args.n,
           images: args.images,
-          extra: args.extra as Record<string, unknown> | undefined,
+          extra: args.quality ? { ...args.extra, quality: args.quality } : args.extra,
         },
         { provider: args.provider, filename: args.filename, editMode: true },
       );
